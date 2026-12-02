@@ -6,8 +6,8 @@ lands in all of them at once.
 
 | Workflow | What it does | Decision record |
 |---|---|---|
-| [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](https://github.com/Nachhilfe-Leon-Weimann/skillforge/blob/main/docs/specs/release-flow.md) |
-| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](https://github.com/Nachhilfe-Leon-Weimann/skillforge/blob/main/docs/specs/project-intake.md) |
+| [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md) |
+| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md) |
 
 The specs live in skillforge, the first adopter; they carry the *why*. This repo is public because a public
 repo cannot call workflows from a private one.
@@ -52,7 +52,7 @@ permissions:
 jobs:
   deploy:
     name: Deploy
-    uses: Nachhilfe-Leon-Weimann/skill-platform-workflows/.github/workflows/deploy.yml@v1
+    uses: knotum/workflows/.github/workflows/deploy.yml@v1
     with:
       version: ${{ inputs.version }}
       sha: ${{ inputs.sha || github.sha }}
@@ -97,7 +97,7 @@ permissions: {}
 jobs:
   triage:
     name: Triage
-    uses: Nachhilfe-Leon-Weimann/skill-platform-workflows/.github/workflows/triage.yml@v1
+    uses: knotum/workflows/.github/workflows/triage.yml@v1
     permissions:
       issues: write
       pull-requests: write

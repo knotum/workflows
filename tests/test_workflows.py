@@ -104,7 +104,7 @@ def test_triage_takes_the_project_owner_from_the_event() -> None:
     # a draft issue instead, which fails for an item that is already on the board. Only the event's own spelling of
     # the owner survives a change of the org login's case.
     assert [line.strip() for line in _lines(TRIAGE) if line.lstrip().startswith("PROJECT_URL:")] == [
-        "PROJECT_URL: https://github.com/orgs/${{ github.event.repository.owner.login }}/projects/2"
+        "PROJECT_URL: https://github.com/orgs/${{ github.event.repository.owner.login }}/projects/1"
     ]
 
 
