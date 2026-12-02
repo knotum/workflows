@@ -1,7 +1,7 @@
-# skill-platform-workflows
+# knotum workflows
 
-The GitHub Actions workflows every repo of the skill-platform shares. One file per concern, called with
-`uses: ...@v1` - so skillforge, skillsite and skillbot deploy and triage in exactly the same way, and a fix
+The GitHub Actions workflows every repo of the knotum platform shares. One file per concern, called with
+`uses: ...@v1` - so api, site and bot deploy and triage in exactly the same way, and a fix
 lands in all of them at once.
 
 | Workflow | What it does | Decision record |
@@ -9,7 +9,7 @@ lands in all of them at once.
 | [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md) |
 | [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md) |
 
-The specs live in skillforge, the first adopter; they carry the *why*. This repo is public because a public
+The specs live in knotum/api, the first adopter; they carry the *why*. This repo is public because a public
 repo cannot call workflows from a private one.
 
 What stays in each repo: `ci.yml` (job `check`), `build.yml` and `release.yml` (release-please, then build and
@@ -108,7 +108,7 @@ A called workflow can only get permissions its caller grants, hence the `permiss
 
 Configuration in the calling repo: the repository variable `PROJECT_MODULE` - the repo's option of the project
 field *Module* (`forge`, `site`, `bot`). Org-level and shared by all repos: the variable `RELEASE_APP_CLIENT_ID`
-and the secret `RELEASE_APP_PRIVATE_KEY` of the App `skill-platform-release`, which has to be installed on the
+and the secret `RELEASE_APP_PRIVATE_KEY` of the App `knotum-automation`, which has to be installed on the
 calling repo.
 
 `issues` and `pull_request_target` run the caller from its `main` with the App key, for anyone who opens an

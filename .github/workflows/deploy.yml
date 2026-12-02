@@ -1,6 +1,6 @@
 name: Deploy
 
-# The platform's one deploy (skillforge: docs/specs/release-flow.md, decision H): store the released compose.yml
+# The platform's one deploy (knotum/api: docs/specs/release-flow.md, decision H): store the released compose.yml
 # in Dokploy (compose.update), Dokploy API compose.deploy, wait for the deployment to end, then verify the running
 # version. The only code that talks to Dokploy.
 #

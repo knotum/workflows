@@ -1,9 +1,9 @@
 # CLAUDE.md
 
 Anchor for AI assistants and quick onboarding. What the workflows do and how they are called is in the
-[`README`](README.md); the *why* lives in skillforge's specs
-([`release-flow.md`](https://github.com/Nachhilfe-Leon-Weimann/skillforge/blob/main/docs/specs/release-flow.md),
-[`project-intake.md`](https://github.com/Nachhilfe-Leon-Weimann/skillforge/blob/main/docs/specs/project-intake.md)).
+[`README`](README.md); the *why* lives in knotum/api's specs
+([`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md),
+[`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md)).
 
 ## Commands
 
