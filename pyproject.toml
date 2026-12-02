@@ -1,16 +1,16 @@
 [project]
-name = "skill-platform-workflows"
+name = "knotum-workflows"
 # Not the release version: releases are the git tags (`just release`), nothing is published from here.
 version = "0.0.0"
-description = "Shared GitHub Actions workflows of the skill-platform."
+description = "Shared GitHub Actions workflows of the knotum platform."
 authors = [{ name = "Leon Weimann", email = "coding@leonweimann.de" }]
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/Nachhilfe-Leon-Weimann/skill-platform-workflows"
-Issues     = "https://github.com/Nachhilfe-Leon-Weimann/skill-platform-workflows/issues"
+Repository = "https://github.com/knotum/workflows"
+Issues     = "https://github.com/knotum/workflows/issues"
 
 [dependency-groups]
 dev = ["pytest>=9.1.1", "ruff>=0.16.7"]

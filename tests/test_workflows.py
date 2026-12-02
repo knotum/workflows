@@ -3,7 +3,7 @@
 ``triage.yml`` runs with the org App's key for anyone who opens an issue or a PR: its callers listen to
 ``issues`` and ``pull_request_target``, which execute from ``main`` with access to secrets, even for an
 outsider. That is only safe while the workflow never checks out code and never lets event data reach a shell
-(skillforge, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key and
+(knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key and
 must run the deploy script of its own ref, never code of the calling repo. These tests turn a slip into a red
 ``check``.
 """
@@ -120,7 +120,7 @@ def test_deploy_checks_out_nothing_but_its_own_ref() -> None:
 
 
 def test_deploy_hands_dokploy_the_callers_compose_of_the_released_commit() -> None:
-    # Dokploy runs the compose it stores; only the released compose.yml may become that (skill-platform-workflows#5).
+    # Dokploy runs the compose it stores; only the released compose.yml may become that (knotum/workflows#5).
     lines = [line.strip() for line in _lines(DEPLOY)]
 
     assert "RELEASE_SHA: ${{ inputs.sha || github.sha }}" in lines

@@ -2,7 +2,7 @@
 # Deploys a Dokploy compose service through the Dokploy API and verifies the result:
 # store the released compose file (COMPOSE_FILE) as the service's compose, trigger compose.deploy, wait until
 # the new deployment is done, then expect HEALTH_URL to answer with status "ok" and the released version.
-# No rollback by design (skillforge: docs/specs/release-flow.md).
+# No rollback by design (knotum/api: docs/specs/release-flow.md).
 set -euo pipefail
 
 die()
@@ -135,7 +135,7 @@ if [ "$DRY_RUN" = true ]; then
 fi
 
 # Dokploy runs the compose it stores, not the repo's: without this step a stale copy - an old worker module,
-# a `:latest` image - is what runs (skill-platform-workflows#5). The repo's compose.yml is the only source.
+# a `:latest` image - is what runs (knotum/workflows#5). The repo's compose.yml is the only source.
 UPDATE=$WORK_DIR/update.json
 jq -n --arg composeId "$DOKPLOY_COMPOSE_ID" --rawfile composeFile "$COMPOSE_FILE" \
 	'{composeId: $composeId, sourceType: "raw", composeFile: $composeFile}' > "$UPDATE"

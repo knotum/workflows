@@ -1,6 +1,6 @@
 name: Triage
 
-# Project intake (skillforge: docs/specs/project-intake.md): every issue and PR lands on the org project with
+# Project intake (knotum/api: docs/specs/project-intake.md): every issue and PR lands on the org project with
 # its Module set and gets its author as assignee when nobody is assigned; a closed issue or PR moves into the
 # current iteration, and an issue that is closed without an issue type gets a comment asking for one.
 #
