@@ -89,7 +89,7 @@ name: Triage
 on:
   issues:
     types: [opened, reopened, closed]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, closed]
 
 permissions: {}
@@ -111,10 +111,11 @@ field *Module* (`forge`, `site`, `bot`). Org-level and shared by all repos: the 
 and the secret `RELEASE_APP_PRIVATE_KEY` of the App `knotum-automation`, which has to be installed on the
 calling repo.
 
-`issues` and `pull_request_target` run the caller from its `main` with the App key, for anyone who opens an
-issue or a PR. That is safe only while the caller stays these few lines and `triage.yml` never checks out code
-and never puts event data into a `run:` block - [`test_workflows.py`](tests/test_workflows.py) guards the
-latter two.
+`issues` runs the caller from its `main` with the App key, for anyone who opens an issue; `pull_request` runs it
+from the PR, with the App key for a PR from a branch of the calling repo - a PR from a fork gets no triage. Not
+`pull_request_target`: GitHub blocks it on public repos by default since 2026-12-02. That is safe only while the
+caller stays these few lines and `triage.yml` never checks out code and never puts event data into a `run:` block -
+[`test_workflows.py`](tests/test_workflows.py) guards the latter two.
 
 ## Versions
 

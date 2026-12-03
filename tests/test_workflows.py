@@ -1,10 +1,10 @@
 """The rules the shared workflows have to keep - each of them invisible in a caller's diff.
 
-``triage.yml`` runs with the org App's key for anyone who opens an issue or a PR: its callers listen to
-``issues`` and ``pull_request_target``, which execute from ``main`` with access to secrets, even for an
-outsider. That is only safe while the workflow never checks out code and never lets event data reach a shell
-(knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key and
-must run the deploy script of its own ref, never code of the calling repo. These tests turn a slip into a red
+``triage.yml`` runs with the org App's key for anyone who opens an issue, and for a PR from a branch of the calling
+repo: its callers listen to ``issues``, which executes from ``main`` with access to secrets, even for an outsider,
+and ``pull_request``. That is only safe while the workflow never checks out code and never lets event data reach a
+shell (knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
+and must run the deploy script of its own ref, never code of the calling repo. These tests turn a slip into a red
 ``check``.
 """
 
