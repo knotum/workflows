@@ -18,7 +18,7 @@ Anchor for AI assistants and quick onboarding. What the workflows do and how the
 .github/workflows/   deploy.yml, triage.yml (shared, `workflow_call` only), ci.yml (this repo's own, job `check`)
 .github/scripts/     deploy-dokploy.sh (the only code that talks to Dokploy)
 .github/actionlint.yaml   one ignore for `job.workflow_*`, which actionlint does not know yet
-tests/               test_deploy_dokploy.py (the script against a fake Dokploy), test_workflows.py (the rules below), test_uv_config.py (the uv release-age window)
+tests/               test_deploy_dokploy.py (the script against a fake Dokploy), test_workflows.py (the rules below)
 ```
 
 ## Conventions
