@@ -18,6 +18,11 @@ dev = ["pytest>=9.1.1", "ruff>=0.16.7"]
 # Nothing is built or installed from this repo: Python only runs the tests.
 [tool.uv]
 package = false
+# Supply chain: uv resolves no artifact uploaded in the last three days, as malicious releases are usually found within
+# days. This also covers Renovate's lock-file maintenance and a manual `uv add` or `uv lock --upgrade`. For an urgent
+# fix, allow that one package with its reason and remove the entry once the release is three days old:
+#   exclude-newer-package = { some-package = "2026-12-01T00:00:00Z" }  # fixes CVE-XXXX-YYYY
+exclude-newer = "3 days"
 
 [tool.ruff]
 line-length = 120
