@@ -4,14 +4,13 @@ name: Triage
 # its Module set and gets its author as assignee when nobody is assigned; a closed issue or PR moves into the
 # current iteration, and an issue that is closed without an issue type gets a comment asking for one.
 #
-# Called by each repo's triage.yml, which listens to `issues` and `pull_request_target` (opened, reopened,
-# closed), grants `issues: write` and `pull-requests: write` and passes `secrets: inherit`. Nothing in this file
-# is repo-specific: the module is the *calling* repo's variable PROJECT_MODULE, and `github.event` is the
-# caller's event.
+# Called by each repo's triage.yml, which listens to `issues` and `pull_request` (opened, reopened, closed), grants
+# `issues: write` and `pull-requests: write` and passes `secrets: inherit`. Nothing in this file is repo-specific:
+# the module is the *calling* repo's variable PROJECT_MODULE, and `github.event` is the caller's event.
 #
-# `issues` and `pull_request_target` run the caller from its `main`, with the App key, for anyone who opens an
-# issue or a PR. So this workflow never checks out code and never puts `${{ github.event.* }}` into a `run:`
-# block - event data reaches a script through `env:` only.
+# `issues` runs the caller from its `main`, with the App key, for anyone who opens an issue; `pull_request` runs it
+# from the PR, with the App key for a PR from a branch of the repo. So this workflow never checks out code and never
+# puts `${{ github.event.* }}` into a `run:` block - event data reaches a script through `env:` only.
 
 on:
   workflow_call:

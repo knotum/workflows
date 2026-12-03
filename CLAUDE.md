@@ -30,7 +30,7 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
   calling repo (`vars`, the `production` environment), never a line in a file here.
 - **Pin every action by full SHA with a version comment**; Dependabot keeps them current.
 - **`triage.yml` never checks out code and never puts `${{ ... }}` into a `run:` block** - its callers run on
-  `pull_request_target` with the App key. Event data reaches a script through `env:` only.
+  `issues` and `pull_request` with the App key. Event data reaches a script through `env:` only.
 - **`deploy.yml` checks out this repo at its own ref and nothing else** - the caller's `compose.yml` comes through
   the API as data - and keeps its concurrency group on the job. Never print or echo secrets; the Dokploy API key goes through a curl config file.
 - **No rollback, digest pinning, attestations or notifications** - non-goals of the release flow, not omissions.
