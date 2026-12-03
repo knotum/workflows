@@ -28,7 +28,7 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
   secrets it reads, and its job names are an interface: changing one of them is a new major (README, *Versions*).
 - **Nothing repo-specific in a shared workflow.** What differs between the repos is configuration of the
   calling repo (`vars`, the `production` environment), never a line in a file here.
-- **Pin every action by full SHA with a version comment**; Dependabot keeps them current.
+- **Pin every action by full SHA with a version comment**; Renovate keeps them current.
 - **`triage.yml` never checks out code and never puts `${{ ... }}` into a `run:` block** - its callers run on
   `issues` and `pull_request` with the App key. Event data reaches a script through `env:` only.
 - **`deploy.yml` checks out this repo at its own ref and nothing else** - the caller's `compose.yml` comes through
