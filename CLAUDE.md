@@ -24,6 +24,7 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
 ## Conventions
 
 - **Write everything in English.** Conventional commits; merge with `gh pr merge <n> --squash --delete-branch --auto`.
+- PR bodies follow the pull request template; what is meant for the maintainer goes into the chat handoff, not the PR.
 - **Every change here reaches three repos** once `v1` moves. A shared workflow's inputs, the variables and
   secrets it reads, and its job names are an interface: changing one of them is a new major (README, *Versions*).
 - **Nothing repo-specific in a shared workflow.** What differs between the repos is configuration of the
