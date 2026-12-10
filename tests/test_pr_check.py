@@ -12,13 +12,16 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "pr_check.py"
 TITLE = "docs(process): build from task issues"
 BODY = "Fixes #12\n\nWhat it is for.\n\n`Review: evidence` `Tests: +0 / -0`"
-# The organisation template's lines as they stand before anyone fills them in.
-TEMPLATE = (
-    "<!-- Title: a conventional commit subject. -->\n"
-    'Fixes #<!-- the task or bug. "Part of #n" instead when the PR leaves its issue open. -->\n'
-    "## Decide\n<!-- Each question is a review comment, e.g. Review: deep. -->\n"
-    "`Review: deep | evidence` `Tests: +N / -M`"
-)
+# The lines of knotum/.github's PULL_REQUEST_TEMPLATE.md that name the issue and the review line, verbatim, as they
+# stand before anyone fills them in.
+TEMPLATE = """\
+Fixes #<!-- the task or bug this PR completes. "Part of #n" instead when the PR leaves its issue open: a spec
+     PR (its feature), a PR inside a stack. In another repo: knotum/<repo>#n. -->
+
+**Look at:** <!-- Review: deep only, the one or two places that need attention; drop the line otherwise -->
+
+`Review: deep | evidence` `Tests: +N / −M` `Spec: <file or none>` `Docs: <files or none>`
+"""
 
 
 def _run(title: str, body: str, author_type: str = "User") -> subprocess.CompletedProcess[str]:
@@ -30,7 +33,7 @@ def _run(title: str, body: str, author_type: str = "User") -> subprocess.Complet
     ("title", "body", "author_type", "errors"),
     [
         (TITLE, BODY, "User", []),
-        (TITLE, "Part of knotum/site#5\n\nReview: deep", "User", []),
+        (TITLE, "- Part of knotum/site#5\r\n\r\nReview: deep", "User", []),
         (TITLE, TEMPLATE, "User", ['"Fixes #n" or "Part of #n"', '"Review: deep" or "Review: evidence"']),
         (TITLE, "<!-- Fixes #12 -->\n`Review: evidence`", "User", ['"Fixes #n" or "Part of #n"']),
         (TITLE, "Closes #12\n`Review: evidence`", "User", ['"Fixes #n" or "Part of #n"']),
@@ -43,7 +46,7 @@ def _run(title: str, body: str, author_type: str = "User") -> subprocess.Complet
     ],
     ids=[
         "filled-in",
-        "part-of-in-another-repo",
+        "part-of-in-another-repo-as-list-item",
         "template-left-as-it-is",
         "issue-line-only-in-a-comment",
         "closes-instead-of-fixes",

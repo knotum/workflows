@@ -19,7 +19,8 @@ TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "rev
 TITLE = re.compile(r"^(?:" + "|".join(TYPES) + r")(?:\([\w./,-]+\))?!?: \S")
 # The template's guidance sits in HTML comments, and it names both lines: only what is outside them counts.
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-ISSUE_LINE = re.compile(r"^\s*(?:Fixes|Part of) (?:[\w.-]+/[\w.-]+)?#\d+\b", re.IGNORECASE | re.MULTILINE)
+# A line of its own, optionally a list item; `[ \t]`, not `\s`, so that the match never runs across lines.
+ISSUE_LINE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:Fixes|Part of) (?:[\w.-]+/[\w.-]+)?#\d+\b", re.I | re.M)
 # "Review: deep | evidence" is the template's placeholder, not a choice.
 REVIEW_LINE = re.compile(r"\bReview: (?:deep|evidence)\b(?!\s*\|)")
 
@@ -43,10 +44,10 @@ def problems(title: str, body: str, *, bot: bool) -> list[str]:
     text = COMMENT.sub("", body)
     if not ISSUE_LINE.search(text):
         found.append(
-            'The body has no "Fixes #n" or "Part of #n" line (another repo: knotum/<repo>#n) outside a comment.'
+            'The body has no line "Fixes #n" or "Part of #n" outside a comment; another repo: "Fixes knotum/<repo>#n".'
         )
     if not REVIEW_LINE.search(text):
-        found.append('The body does not state "Review: deep" or "Review: evidence".')
+        found.append('The body does not state "Review: deep" or "Review: evidence" outside a comment.')
     return found
 
 
