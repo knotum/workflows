@@ -5,3 +5,6 @@ paths:
   .github/workflows/deploy.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined in object type'
+  .github/workflows/pr-check.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type'

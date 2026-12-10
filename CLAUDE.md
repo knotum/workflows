@@ -3,7 +3,8 @@
 Anchor for AI assistants and quick onboarding. What the workflows do and how they are called is in the
 [`README`](README.md); the *why* lives in knotum/api's specs
 ([`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md),
-[`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md)).
+[`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md),
+[`workflow.md`](https://github.com/knotum/api/blob/main/docs/process/workflow.md)).
 
 ## Commands
 
@@ -15,10 +16,12 @@ Anchor for AI assistants and quick onboarding. What the workflows do and how the
 ## Layout
 
 ```
-.github/workflows/   deploy.yml, triage.yml (shared, `workflow_call` only), ci.yml (this repo's own, job `check`)
-.github/scripts/     deploy-dokploy.sh (the only code that talks to Dokploy)
-.github/actionlint.yaml   one ignore for `job.workflow_*`, which actionlint does not know yet
-tests/               test_deploy_dokploy.py (the script against a fake Dokploy), test_workflows.py (the rules below)
+.github/workflows/   deploy.yml, triage.yml, pr-check.yml (shared, `workflow_call` only),
+                     ci.yml (this repo's own, job `check`)
+.github/scripts/     deploy-dokploy.sh (the only code that talks to Dokploy), pr_check.py (the PR check's rules)
+.github/actionlint.yaml   ignores `job.workflow_*`, which actionlint does not know yet
+tests/               test_deploy_dokploy.py (the script against a fake Dokploy), test_pr_check.py (the PR check's rules),
+                     test_workflows.py (the rules below)
 ```
 
 ## Conventions
@@ -33,7 +36,8 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
 - **`triage.yml` never checks out code and never puts `${{ ... }}` into a `run:` block** - its callers run on
   `issues` and `pull_request` with the App key. Event data reaches a script through `env:` only.
 - **`deploy.yml` checks out this repo at its own ref and nothing else** - the caller's `compose.yml` comes through
-  the API as data - and keeps its concurrency group on the job. Never print or echo secrets; the Dokploy API key goes through a curl config file.
+  the API as data - and keeps its concurrency group on the job. `pr-check.yml` too checks out this repo at its own
+  ref and nothing else. Never print or echo secrets; the Dokploy API key goes through a curl config file.
 - **No rollback, digest pinning, attestations or notifications** - non-goals of the release flow, not omissions.
 - A shared workflow only has the `workflow_call` trigger; it cannot be tried in this repo. The tests are the
   safety net, a `dry_run` dispatch of a caller's `deploy.yml` is the live proof.

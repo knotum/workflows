@@ -4,8 +4,8 @@
 repo: its callers listen to ``issues``, which executes from ``main`` with access to secrets, even for an outsider,
 and ``pull_request``. That is only safe while the workflow never checks out code and never lets event data reach a
 shell (knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
-and must run the deploy script of its own ref, never code of the calling repo. These tests turn a slip into a red
-``check``.
+and must run the deploy script of its own ref, never code of the calling repo; ``pr-check.yml`` likewise runs only
+its own script. These tests turn a slip into a red ``check``.
 """
 
 from __future__ import annotations
@@ -19,9 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 TRIAGE = WORKFLOWS / "triage.yml"
 DEPLOY = WORKFLOWS / "deploy.yml"
+PR_CHECK = WORKFLOWS / "pr-check.yml"
 ALL_WORKFLOWS = sorted(WORKFLOWS.glob("*.yml"))
 # The workflows other repos call; ci.yml is this repo's own.
-SHARED_WORKFLOWS = [TRIAGE, DEPLOY]
+SHARED_WORKFLOWS = [TRIAGE, DEPLOY, PR_CHECK]
+# The shared workflows that check out code: only this repo, at the ref the caller called.
+CHECKING_OUT = [DEPLOY, PR_CHECK]
 PINNED_ACTION = re.compile(r"^\s+(- )?uses: [\w.-]+/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$")
 RUN_BLOCK = re.compile(r"^(?P<indent>\s*)(- )?run: \|$")
 
@@ -108,8 +111,9 @@ def test_triage_takes_the_project_owner_from_the_event() -> None:
     ]
 
 
-def test_deploy_checks_out_nothing_but_its_own_ref() -> None:
-    lines = _lines(DEPLOY)
+@pytest.mark.parametrize("workflow", CHECKING_OUT, ids=_ids(CHECKING_OUT))
+def test_checks_out_nothing_but_its_own_ref(workflow: Path) -> None:
+    lines = _lines(workflow)
     checkouts = [i for i, line in enumerate(lines) if "actions/checkout" in line]
 
     assert len(checkouts) == 1

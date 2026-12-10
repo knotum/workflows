@@ -1,0 +1,38 @@
+name: PR check
+
+# The pull request check (knotum/api: docs/process/workflow.md): a conventional title of at most 72 characters,
+# and in the body, outside the template's comments, a "Fixes #n" or "Part of #n" line and the "Review: deep" or
+# "Review: evidence" line. A bot's PR (the release PR, Renovate) carries neither line and is held to the title's
+# form only. The rules are .github/scripts/pr_check.py.
+#
+# Called by each repo's pr-check.yml on `pull_request` (opened, edited, reopened, synchronize, ready_for_review),
+# which grants `contents: read` for the checkout of this repo. The job runs the script of its own ref, never code of
+# the calling repo, and event data reaches the script through `env:` only.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Title, issue line and review line
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Check the title and the body
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        run: python3 .github/scripts/pr_check.py
