@@ -8,7 +8,7 @@ lands in all of them at once.
 |---|---|---|
 | [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md) |
 | [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md) |
-| [`pr-check.yml`](.github/workflows/pr-check.yml) | Checks a PR's title (conventional, at most 72 characters) and that its body has a `Fixes #n` or `Part of #n` line and the `Review:` line ([`pr_check.py`](.github/scripts/pr_check.py)). | [`workflow.md`](https://github.com/knotum/api/blob/main/docs/process/workflow.md) |
+| [`pr-check.yml`](.github/workflows/pr-check.yml) | Checks that a PR's title is conventional and that its body has a `Fixes #n` or `Part of #n` line and the `Review:` line ([`pr_check.py`](.github/scripts/pr_check.py)). | [`workflow.md`](https://github.com/knotum/api/blob/main/docs/process/workflow.md) |
 
 The specs live in knotum/api, the first adopter; they carry the *why*. This repo is public because a public
 repo cannot call workflows from a private one.
