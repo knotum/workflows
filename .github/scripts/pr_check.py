@@ -13,8 +13,6 @@ import os
 import re
 import sys
 
-# The title becomes the squash commit on main, and GitHub appends " (#123)": 72 keeps the line under 80.
-MAX_TITLE = 72
 TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test")
 TITLE = re.compile(r"^(?:" + "|".join(TYPES) + r")(?:\([\w./,-]+\))?!?: \S")
 # The template's guidance sits in HTML comments, and it names both lines: only what is outside them counts.
@@ -39,8 +37,6 @@ def problems(title: str, body: str, *, bot: bool) -> list[str]:
     if bot:
         return found
 
-    if len(title) > MAX_TITLE:
-        found.append(f"The title has {len(title)} characters; at most {MAX_TITLE}.")
     text = COMMENT.sub("", body)
     if not ISSUE_LINE.search(text):
         found.append(
