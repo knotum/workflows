@@ -18,8 +18,6 @@ TEMPLATE = """\
 Fixes #<!-- the task or bug this PR completes. "Part of #n" instead when the PR leaves its issue open: a spec
      PR (its feature), a PR inside a stack. In another repo: knotum/<repo>#n. -->
 
-**Look at:** <!-- Review: deep only, the one or two places that need attention; drop the line otherwise -->
-
 `Review: deep | evidence` `Tests: +N / −M` `Spec: <file or none>` `Docs: <files or none>`
 """
 
