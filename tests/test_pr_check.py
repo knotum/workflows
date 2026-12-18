@@ -11,14 +11,12 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "pr_check.py"
 TITLE = "docs(process): build from task issues"
-BODY = "Fixes #12\n\nWhat it is for.\n\n`Review: evidence` `Tests: +0 / -0`"
-# The lines of knotum/.github's PULL_REQUEST_TEMPLATE.md that name the issue and the review line, verbatim, as they
-# stand before anyone fills them in.
+BODY = "## Linked Issue\n\nFixes #12\n\n## Review\n\n`Review: evidence`"
+# Only the two lines the check reads from the blank knotum/.github template.
 TEMPLATE = """\
-Fixes #<!-- the task or bug this PR completes. "Part of #n" instead when the PR leaves its issue open: a spec
-     PR (its feature), a PR inside a stack. In another repo: knotum/<repo>#n. -->
+Fixes #
 
-`Review: deep | evidence` `Tests: +N / −M` `Spec: <file or none>` `Docs: <files or none>`
+`Review: evidence | deep`
 """
 
 
