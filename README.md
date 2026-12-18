@@ -1,20 +1,17 @@
 # knotum workflows
 
-The GitHub Actions workflows every repo of the knotum platform shares. One file per concern, called with
-`uses: ...@v1` - so api, site and bot deploy and triage in exactly the same way, and a fix
-lands in all of them at once.
+Reusable GitHub Actions for knotum repositories. Each product keeps its own build, CI and release
+entry points and calls the workflows it needs. See [versions](#versions) for how callers pick up changes.
 
-| Workflow | What it does | Decision record |
+| Workflow | What it does | Contract |
 |---|---|---|
-| [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md) |
-| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md) |
-| [`pr-check.yml`](.github/workflows/pr-check.yml) | Checks that a PR's title is conventional and that its body has a `Fixes #n` or `Part of #n` line and the `Review:` line ([`pr_check.py`](.github/scripts/pr_check.py)). | [`workflow.md`](https://github.com/knotum/api/blob/main/docs/process/workflow.md) |
+| [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](docs/specs/release-flow.md) |
+| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns the author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](docs/specs/project-intake.md) |
+| [`pr-check.yml`](.github/workflows/pr-check.yml) | Checks that a PR's title is conventional and that its body has a `Fixes #n` or `Part of #n` line and the `Review:` line ([`pr_check.py`](.github/scripts/pr_check.py)). | [`workflow.md`](https://github.com/knotum/.github/blob/main/docs/workflow.md) |
 
-The specs live in knotum/api, the first adopter; they carry the *why*. This repo is public because a public
-repo cannot call workflows from a private one.
-
-What stays in each repo: `ci.yml` (job `check`), `build.yml` and `release.yml` (release-please, then build and
-publish) - they differ per stack - plus the three callers below.
+The technical contracts live beside these workflows. The
+[contributor guide](https://github.com/knotum/.github/blob/main/CONTRIBUTING.md) covers task ownership and review.
+Examples below use the major tag for readability. Keep the caller's existing pinning policy.
 
 ## Calling `deploy.yml`
 
@@ -108,7 +105,7 @@ jobs:
 A called workflow can only get permissions its caller grants, hence the `permissions` on the calling job.
 
 Configuration in the calling repo: the repository variable `PROJECT_MODULE` - the repo's option of the project
-field *Module* (`forge`, `site`, `bot`). Org-level and shared by all repos: the variable `RELEASE_APP_CLIENT_ID`
+field *Module*. Org-level and shared by all repos: the variable `RELEASE_APP_CLIENT_ID`
 and the secret `RELEASE_APP_PRIVATE_KEY` of the App `knotum-automation`, which has to be installed on the
 calling repo.
 
@@ -145,8 +142,9 @@ configuration.
 
 ## Versions
 
-Releases are git tags on `main`: an immutable `vX.Y.Z` per release and the moving major tag `v1` the other
-repos call. Moving `v1` **is the rollout** - every repo picks the change up on its next run, without a PR.
+Each release has an immutable `vX.Y.Z` tag. The major tag `v1` moves when the maintainer rolls out a compatible
+release. A caller using `@v1` picks up the new version on its next run. A caller pinned to a full commit SHA
+keeps using that revision until a PR updates the pin. Moving a tag back affects only callers following it.
 
 ```
 just release 1.2.3        # on an up-to-date main: tags v1.2.3, moves v1, pushes both
@@ -156,7 +154,7 @@ just release 1.2.3        # on an up-to-date main: tags v1.2.3, moves v1, pushes
   `deploy.yml` only runs for `main`, so its proof is a `dry_run` dispatch after the release.
 - A change callers have to follow (a renamed input, a new required variable) is a new major: tag `v2.0.0` and
   `v2`, then move the callers one by one. `v1` stays where it is.
-- Roll back by moving the major tag onto the earlier release: `git tag -f v1 v1.2.2 && git push -f origin v1`.
+- For callers following the tag, roll back by moving the major tag onto the earlier release: `git tag -f v1 v1.2.2 && git push -f origin v1`.
 
 ## Development
 

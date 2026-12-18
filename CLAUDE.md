@@ -1,17 +1,14 @@
 # CLAUDE.md
 
-Anchor for AI assistants and quick onboarding. What the workflows do and how they are called is in the
-[`README`](README.md); the *why* lives in knotum/api's specs
-([`release-flow.md`](https://github.com/knotum/api/blob/main/docs/specs/release-flow.md),
-[`project-intake.md`](https://github.com/knotum/api/blob/main/docs/specs/project-intake.md),
-[`workflow.md`](https://github.com/knotum/api/blob/main/docs/process/workflow.md)).
+See [the README](README.md) for callers and [release](docs/specs/release-flow.md) and
+[project intake](docs/specs/project-intake.md) for the shared contracts. Follow the
+[contributor workflow](https://github.com/knotum/.github/blob/main/docs/workflow.md) for task assignment and review.
 
 ## Commands
 
 - `just check` - actionlint, shellcheck, ruff, tests. **Keep green before every commit.**
 - `just test` - only the tests.
-- `just release X.Y.Z` - tag `main` and move the major tag. This rolls the change out to every calling repo;
-  Leon runs it, not an agent.
+- Only the maintainer releases a version and moves the major tag. See [Versions](README.md#versions).
 
 ## Layout
 
@@ -26,10 +23,12 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
 
 ## Conventions
 
-- **Write everything in English.** Conventional commits; merge with `gh pr merge <n> --squash --delete-branch --auto`.
-- PR bodies follow the pull request template; what is meant for the maintainer goes into the chat handoff, not the PR.
-- **Every change here reaches three repos** once `v1` moves. A shared workflow's inputs, the variables and
-  secrets it reads, and its job names are an interface: changing one of them is a new major (README, *Versions*).
+- Write in English and use Conventional Commits. The maintainer reviews and squash-merges PRs.
+- Use the shared PR template. Follow the [handoff rule](https://github.com/knotum/.github/blob/main/docs/agent-work.md#handoff)
+  only when unfinished work changes hands.
+- Workflow inputs, required variables and secrets, and job names form the caller interface.
+  Incompatible changes require a new major version.
+
 - **Nothing repo-specific in a shared workflow.** What differs between the repos is configuration of the
   calling repo (`vars`, the `production` environment), never a line in a file here.
 - **Pin every action by full SHA with a version comment**; Renovate keeps them current.
