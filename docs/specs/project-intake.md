@@ -14,7 +14,7 @@ permissions needed for issue and PR operations and inherits the App credentials.
 | Job | When | Observable result |
 | --- | --- | --- |
 | `board` | All supported events | Add the item or reuse it. Fill an empty Module without replacing a manual choice. |
-| `assign-author` | Open or reopen by a non-bot | Assign the author only when eligible and nobody is assigned. |
+| `assign-author` | Open or reopen, unless a bot is the author | Assign the author only when eligible and nobody is assigned. |
 | `issue-type` | Issue closed | Read the current issue type. If missing, ask once using a marker in the comment. |
 
 On closure, the board job replaces the planned **Iteration** with the iteration covering the run date in

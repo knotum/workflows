@@ -23,12 +23,15 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
 
 ## Conventions
 
-- Write in English and use Conventional Commits. The maintainer reviews and squash-merges PRs.
+- Write in English and use Conventional Commits. Only the maintainer marks PRs ready for review and
+  squash-merges them.
 - Use the shared PR template. Follow the [handoff rule](https://github.com/knotum/.github/blob/main/docs/agent-work.md#handoff)
-  only when unfinished work changes hands.
+  only when unfinished work changes hands and the next contributor lacks context.
+- Keep AI attribution and co-author trailers out of commits.
+- Use `Review: deep` for changes to a workflow or script that handles secrets, permissions or deployment. A session
+  that did not write the change reviews it first. Otherwise use `Review: evidence` with a short self-review.
 - Workflow inputs, required variables and secrets, and job names form the caller interface.
   Incompatible changes require a new major version.
-
 - **Nothing repo-specific in a shared workflow.** What differs between the repos is configuration of the
   calling repo (`vars`, the `production` environment), never a line in a file here.
 - **Pin every action by full SHA with a version comment**; Renovate keeps them current.

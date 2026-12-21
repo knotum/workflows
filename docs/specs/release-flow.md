@@ -26,6 +26,8 @@ or the PR check does not need a deployment workflow.
   same group in a waiting caller can deadlock the run.
 - The job checks out its own workflow revision. It reads the caller's compose file as data at the selected
   commit. At least one image must carry the requested version. Keep every service image on its intended tag.
+- The job fails before changing anything if the newest Dokploy deployment is still running. This also applies to
+  a dry run. Wait for that deployment to end, then rerun the job.
 - A dry run compares the stored compose file and checks API access without changing the service. A difference
   is reported. A live deployment stores the released file and reads it back before requesting deployment.
   Editing the stored copy by hand will not survive the next deployment.
