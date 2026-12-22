@@ -27,7 +27,8 @@ tests/               test_deploy_dokploy.py (the script against a fake Dokploy),
   squash-merges them.
 - Use the shared PR template. Follow the [handoff rule](https://github.com/knotum/.github/blob/main/docs/agent-work.md#handoff)
   only when unfinished work changes hands and the next contributor lacks context.
-- Keep AI attribution and co-author trailers out of commits.
+- Keep AI attribution and co-author trailers out of commits. Record models, roles and work only under
+  _AI Contributions_ in the PR body. Write "Unknown" for a model you cannot verify.
 - Use `Review: deep` for changes to a workflow or script that handles secrets, permissions or deployment. A session
   that did not write the change reviews it first. Otherwise use `Review: evidence` with a short self-review.
 - Workflow inputs, required variables and secrets, and job names form the caller interface.
