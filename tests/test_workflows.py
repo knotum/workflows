@@ -45,6 +45,13 @@ def _run_block_lines(workflow: Path) -> list[str]:
     return script
 
 
+def _job_lines(workflow: Path, job: str) -> list[str]:
+    lines = _lines(workflow)
+    start = lines.index(f"  {job}:") + 1
+    end = next((i for i, line in enumerate(lines[start:], start) if re.match(r"^  \w", line)), len(lines))
+    return lines[start:end]
+
+
 def _ids(workflows: list[Path]) -> list[str]:
     return [workflow.name for workflow in workflows]
 
@@ -93,6 +100,21 @@ def test_triage_narrows_the_app_token_to_the_board() -> None:
         "permission-issues: read",
         "permission-pull-requests: read",
     }
+
+
+def test_triage_assigns_the_author_of_a_pull_request_only() -> None:
+    # An assignee moves an issue from Backlog to Todo, and that is the maintainer's decision (knotum/workflows#38).
+    job = _job_lines(TRIAGE, "assign-author")
+    condition = " ".join(
+        line.strip() for line in job[job.index("    if: >-") + 1 : job.index("    runs-on: ubuntu-latest")]
+    )
+
+    assert condition == (
+        "github.event_name == 'pull_request' && github.event.action != 'closed' && "
+        "github.event.pull_request.user.type != 'Bot'"
+    )
+    assert [line for line in job if "github.event.issue" in line] == []
+    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)$", line)] == ["pull-requests: write"]
 
 
 def test_triage_takes_the_module_from_the_callers_variable() -> None:

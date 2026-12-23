@@ -2,7 +2,8 @@
 
 [The triage workflow](../../.github/workflows/triage.yml) puts issues and pull requests on the
 [shared project](https://github.com/orgs/knotum/projects/1). The [contributor workflow](https://github.com/knotum/.github/blob/main/docs/workflow.md)
-defines when work starts. Intake does not set status, priority or effort.
+defines when work starts. Intake does not set status, priority or effort,
+and it leaves a new issue unassigned until the maintainer plans it: GitHub moves an assigned issue to _Todo_.
 
 ## Platform contract
 
@@ -14,7 +15,7 @@ permissions needed for issue and PR operations and inherits the App credentials.
 | Job | When | Observable result |
 | --- | --- | --- |
 | `board` | All supported events | Add the item or reuse it. Fill an empty Module without replacing a manual choice. |
-| `assign-author` | Open or reopen, unless a bot is the author | Assign the author only when eligible and nobody is assigned. |
+| `assign-author` | PR opened or reopened, unless a bot is the author | Assign the author only when eligible and nobody is assigned. |
 | `issue-type` | Issue closed | Read the current issue type. If missing, ask once using a marker in the comment. |
 
 On closure, the board job replaces the planned **Iteration** with the iteration covering the run date in
