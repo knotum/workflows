@@ -115,7 +115,9 @@ def test_triage_assigns_the_author_of_a_pull_request_only() -> None:
     )
     assert [line for line in job if "github.event.issue" in line] == []
     # Without `issues: write`, so the assignees are read from the pull request.
-    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)\b", line)] == ["pull-requests: write"]
+    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)\b", line)] == [
+        "pull-requests: write"
+    ]
     assert any('"repos/$GITHUB_REPOSITORY/pulls/$NUMBER"' in line for line in job)
 
 

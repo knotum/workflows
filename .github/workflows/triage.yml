@@ -2,8 +2,8 @@ name: Triage
 
 # Project intake (docs/specs/project-intake.md): every issue and PR lands on the org project with
 # its Module set; an opened or reopened PR gets its author as assignee when nobody is assigned, while an issue
-# stays unassigned until the maintainer plans it; a closed issue or PR moves into the current iteration, and an issue that is closed
-# without an issue type gets a comment asking for one.
+# stays unassigned until the maintainer plans it; a closed issue or PR moves into the current iteration, and an
+# issue that is closed without an issue type gets a comment asking for one.
 #
 # Called by each repo's triage.yml, which listens to `issues` and `pull_request` (opened, reopened, closed), grants
 # `issues: write` and `pull-requests: write` and passes `secrets: inherit`. Nothing in this file is repo-specific:
