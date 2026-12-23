@@ -6,7 +6,7 @@ entry points and calls the workflows it needs. See [versions](#versions) for how
 | Workflow | What it does | Contract |
 |---|---|---|
 | [`deploy.yml`](.github/workflows/deploy.yml) | Stores the released `compose.yml` in a Dokploy compose service, deploys it through the Dokploy API, waits for the deployment to end and verifies the running version. The only code that talks to Dokploy ([`deploy-dokploy.sh`](.github/scripts/deploy-dokploy.sh)). | [`release-flow.md`](docs/specs/release-flow.md) |
-| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns a new PR to its author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](docs/specs/project-intake.md) |
+| [`triage.yml`](.github/workflows/triage.yml) | Puts every issue and PR on the org project with its Module, assigns an unassigned PR to its author, moves a closed item into the current iteration, asks for a missing issue type. | [`project-intake.md`](docs/specs/project-intake.md) |
 | [`pr-check.yml`](.github/workflows/pr-check.yml) | Checks that a PR's title is conventional and that its body has a `Fixes #n` or `Part of #n` line and the `Review:` line ([`pr_check.py`](.github/scripts/pr_check.py)). | [`workflow.md`](https://github.com/knotum/.github/blob/main/docs/workflow.md) |
 
 The technical contracts live beside these workflows. The

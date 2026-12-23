@@ -1,8 +1,8 @@
 name: Triage
 
-# Project intake (knotum/api: docs/specs/project-intake.md): every issue and PR lands on the org project with
-# its Module set; a new PR gets its author as assignee when nobody is assigned, while a new issue stays unassigned
-# until the maintainer plans it; a closed issue or PR moves into the current iteration, and an issue that is closed
+# Project intake (docs/specs/project-intake.md): every issue and PR lands on the org project with
+# its Module set; an opened or reopened PR gets its author as assignee when nobody is assigned, while an issue
+# stays unassigned until the maintainer plans it; a closed issue or PR moves into the current iteration, and an issue that is closed
 # without an issue type gets a comment asking for one.
 #
 # Called by each repo's triage.yml, which listens to `issues` and `pull_request` (opened, reopened, closed), grants

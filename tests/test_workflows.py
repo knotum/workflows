@@ -3,7 +3,7 @@
 ``triage.yml`` runs with the org App's key for anyone who opens an issue, and for a PR from a branch of the calling
 repo: its callers listen to ``issues``, which executes from ``main`` with access to secrets, even for an outsider,
 and ``pull_request``. That is only safe while the workflow never checks out code and never lets event data reach a
-shell (knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
+shell (``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
 and must run the deploy script of its own ref, never code of the calling repo; ``pr-check.yml`` likewise runs only
 its own script. These tests turn a slip into a red ``check``.
 """
@@ -114,7 +114,9 @@ def test_triage_assigns_the_author_of_a_pull_request_only() -> None:
         "github.event.pull_request.user.type != 'Bot'"
     )
     assert [line for line in job if "github.event.issue" in line] == []
-    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)$", line)] == ["pull-requests: write"]
+    # Without `issues: write`, so the assignees are read from the pull request.
+    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)\b", line)] == ["pull-requests: write"]
+    assert any('"repos/$GITHUB_REPOSITORY/pulls/$NUMBER"' in line for line in job)
 
 
 def test_triage_takes_the_module_from_the_callers_variable() -> None:
