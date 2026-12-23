@@ -1,8 +1,9 @@
 name: Triage
 
-# Project intake (knotum/api: docs/specs/project-intake.md): every issue and PR lands on the org project with
-# its Module set and gets its author as assignee when nobody is assigned; a closed issue or PR moves into the
-# current iteration, and an issue that is closed without an issue type gets a comment asking for one.
+# Project intake (docs/specs/project-intake.md): every issue and PR lands on the org project with
+# its Module set; an opened or reopened PR gets its author as assignee when nobody is assigned, while an issue
+# stays unassigned until the maintainer plans it; a closed issue or PR moves into the current iteration, and an
+# issue that is closed without an issue type gets a comment asking for one.
 #
 # Called by each repo's triage.yml, which listens to `issues` and `pull_request` (opened, reopened, closed), grants
 # `issues: write` and `pull-requests: write` and passes `secrets: inherit`. Nothing in this file is repo-specific:
@@ -162,25 +163,25 @@ jobs:
 
   assign-author:
     name: Assign the author
-    # Only for a new item, and a bot cannot be an assignee.
+    # Only for an opened or reopened PR: assigning an issue would move it from Backlog to Todo before it is planned.
+    # A bot cannot be an assignee.
     if: >-
-      github.event.action != 'closed' &&
-      github.event.issue.user.type != 'Bot' && github.event.pull_request.user.type != 'Bot'
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      issues: write
       pull-requests: write
 
     steps:
-      # Read at run time, not from the event: an assignee picked while creating the item always wins.
+      # Read at run time, not from the event: an assignee picked while creating the PR always wins.
       - name: Assign the author if nobody is assigned
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          assigned=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER" --jq '.assignees | length')
+          assigned=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.assignees | length')
           if [ "$assigned" -gt 0 ]; then
             echo "Already assigned."
             exit 0
@@ -194,6 +195,7 @@ jobs:
             esac
           fi
 
+          # A PR's assignees are set through the issues endpoint.
           gh api --silent -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR"
           echo "Assigned $AUTHOR."
 

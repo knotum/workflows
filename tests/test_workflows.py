@@ -3,7 +3,7 @@
 ``triage.yml`` runs with the org App's key for anyone who opens an issue, and for a PR from a branch of the calling
 repo: its callers listen to ``issues``, which executes from ``main`` with access to secrets, even for an outsider,
 and ``pull_request``. That is only safe while the workflow never checks out code and never lets event data reach a
-shell (knotum/api, ``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
+shell (``docs/specs/project-intake.md``, platform contract). ``deploy.yml`` holds the Dokploy API key
 and must run the deploy script of its own ref, never code of the calling repo; ``pr-check.yml`` likewise runs only
 its own script. These tests turn a slip into a red ``check``.
 """
@@ -43,6 +43,13 @@ def _run_block_lines(workflow: Path) -> list[str]:
         match = RUN_BLOCK.match(line)
         block_indent = len(match["indent"]) if match else None
     return script
+
+
+def _job_lines(workflow: Path, job: str) -> list[str]:
+    lines = _lines(workflow)
+    start = lines.index(f"  {job}:") + 1
+    end = next((i for i, line in enumerate(lines[start:], start) if re.match(r"^  \w", line)), len(lines))
+    return lines[start:end]
 
 
 def _ids(workflows: list[Path]) -> list[str]:
@@ -93,6 +100,25 @@ def test_triage_narrows_the_app_token_to_the_board() -> None:
         "permission-issues: read",
         "permission-pull-requests: read",
     }
+
+
+def test_triage_assigns_the_author_of_a_pull_request_only() -> None:
+    # An assignee moves an issue from Backlog to Todo, and that is the maintainer's decision (knotum/workflows#38).
+    job = _job_lines(TRIAGE, "assign-author")
+    condition = " ".join(
+        line.strip() for line in job[job.index("    if: >-") + 1 : job.index("    runs-on: ubuntu-latest")]
+    )
+
+    assert condition == (
+        "github.event_name == 'pull_request' && github.event.action != 'closed' && "
+        "github.event.pull_request.user.type != 'Bot'"
+    )
+    assert [line for line in job if "github.event.issue" in line] == []
+    # Without `issues: write`, so the assignees are read from the pull request.
+    assert [line.strip() for line in job if re.match(r"^      [\w-]+: (read|write)\b", line)] == [
+        "pull-requests: write"
+    ]
+    assert any('"repos/$GITHUB_REPOSITORY/pulls/$NUMBER"' in line for line in job)
 
 
 def test_triage_takes_the_module_from_the_callers_variable() -> None:
