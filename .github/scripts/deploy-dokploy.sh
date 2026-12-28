@@ -20,6 +20,9 @@ done
 
 DOKPLOY_BASE_URL=${DOKPLOY_BASE_URL%/}
 HEALTH_URL=${HEALTH_URL:-}
+EXPECTED_IMAGE=${EXPECTED_IMAGE:-}
+LEGACY_IMAGE=${LEGACY_IMAGE:-}
+EXPECTED_HEALTH_URL=${EXPECTED_HEALTH_URL:-}
 DRY_RUN=${DRY_RUN:-false}
 DEPLOY_TIMEOUT=${DOKPLOY_DEPLOY_TIMEOUT_SECONDS:-900}
 HEALTH_TIMEOUT=${DOKPLOY_HEALTH_TIMEOUT_SECONDS:-180}
@@ -33,6 +36,12 @@ for url_name in DOKPLOY_BASE_URL HEALTH_URL; do
 		|| die "$url_name must use HTTPS"
 	[[ "$url" != *[$'\r\n\t ']* ]] || die "$url_name must not contain whitespace"
 done
+if [[ -n "$EXPECTED_IMAGE" || -n "$EXPECTED_HEALTH_URL" || -n "$LEGACY_IMAGE" ]]; then
+	[[ -z "$LEGACY_IMAGE" || "$LEGACY_IMAGE" =~ ^[^[:space:]#]+:v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+		|| die "Legacy image must specify an exact release tag"
+	[[ -n "$EXPECTED_IMAGE" && -n "$EXPECTED_HEALTH_URL" && "$HEALTH_URL" = "$EXPECTED_HEALTH_URL" ]] \
+		|| die "Expected image and health URL must match the deployment target"
+fi
 [[ "$DOKPLOY_API_KEY" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || die "DOKPLOY_API_KEY has an invalid format"
 [[ "$DOKPLOY_COMPOSE_ID" =~ ^[A-Za-z0-9_-]+$ ]] || die "DOKPLOY_COMPOSE_ID contains unsupported characters"
 [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] \
@@ -45,14 +54,38 @@ done
 # The released compose file pins its images to the release (release-please rewrites the annotated `image:`
 # lines). One that does not - a stale `:latest`, another version - would deploy something else than was released.
 [ -s "$COMPOSE_FILE" ] || die "COMPOSE_FILE $COMPOSE_FILE is missing or empty"
-release_image_found=false
-while IFS= read -r line; do
-	if [[ "$line" =~ ^[[:space:]]*image:[[:space:]]*[^[:space:]#]+:v([^[:space:]#]+) ]] \
-		&& [ "${BASH_REMATCH[1]}" = "$RELEASE_VERSION" ]; then
-		release_image_found=true
-	fi
-done < "$COMPOSE_FILE"
-[ "$release_image_found" = true ] || die "COMPOSE_FILE has no image tagged v$RELEASE_VERSION"
+# Opted-in callers deploy one service per file. Refuse to replace another service if the environment's
+# Compose ID was copied from a sibling. A new target is seeded with its own image before the first run.
+check_target_image()
+{
+	local source=$1 version=$2 line image found=false
+	while IFS= read -r line || [ -n "$line" ]; do
+		[[ "$line" =~ ^[[:space:]]*image: ]] || continue
+		[[ "$line" =~ ^[[:space:]]*image:[[:space:]]+([^[:space:]#]+) ]] || die "Invalid image in $source"
+		image=${BASH_REMATCH[1]}
+		[[ "$found" = false ]] || die "Multiple images in $source"
+		if [[ "$image" != "$LEGACY_IMAGE" ]]; then
+			[[ "$image" = "$EXPECTED_IMAGE:${image##*:}" && "${image##*:}" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] \
+				|| die "Unexpected image in $source"
+		fi
+		[[ -z "$version" || "${image##*:}" = "v$version" ]] || die "Wrong image version in $source"
+		found=true
+	done
+	[ "$found" = true ] || die "Missing target image in $source"
+}
+
+if [ -n "$EXPECTED_IMAGE" ]; then
+	check_target_image COMPOSE_FILE "$RELEASE_VERSION" < "$COMPOSE_FILE"
+else
+	release_image_found=false
+	while IFS= read -r line || [ -n "$line" ]; do
+		if [[ "$line" =~ ^[[:space:]]*image:[[:space:]]*[^[:space:]#]+:v([^[:space:]#]+) ]] \
+			&& [ "${BASH_REMATCH[1]}" = "$RELEASE_VERSION" ]; then
+			release_image_found=true
+		fi
+	done < "$COMPOSE_FILE"
+	[ "$release_image_found" = true ] || die "COMPOSE_FILE has no image tagged v$RELEASE_VERSION"
+fi
 
 WORK_DIR=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/dokploy-deploy.XXXXXX")
 trap 'rm -rf -- "$WORK_DIR"' EXIT
@@ -123,6 +156,12 @@ stored_compose_matches()
 
 STORED=$WORK_DIR/stored.json
 api GET "compose.one?composeId=$DOKPLOY_COMPOSE_ID" "$STORED"
+
+if [ -n "$EXPECTED_IMAGE" ]; then
+	jq -e --arg id "$DOKPLOY_COMPOSE_ID" '.composeId == $id and .sourceType == "raw"' "$STORED" > /dev/null \
+		|| die "Expected a raw compose for this target"
+	jq -er '.composeFile' "$STORED" | check_target_image "stored compose" ""
+fi
 
 if [ "$DRY_RUN" = true ]; then
 	if stored_compose_matches "$STORED"; then

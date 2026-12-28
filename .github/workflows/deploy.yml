@@ -5,7 +5,7 @@ name: Deploy
 # version. The only code that talks to Dokploy.
 #
 # Called by each repo's deploy.yml. Everything repo-specific is configuration of the *calling* repo: its
-# compose.yml at the repo root, the `production` environment (secret DOKPLOY_API_KEY, variables DOKPLOY_COMPOSE_ID
+# compose[.<target>].yml and production[-<target>] environment (secret DOKPLOY_API_KEY, variables DOKPLOY_COMPOSE_ID
 # and HEALTH_URL - empty for a service without HTTP), the org variables DOKPLOY_BASE_URL and TS_OAUTH_CLIENT_ID
 # and the org secret TS_OAUTH_SECRET. The caller passes `secrets: inherit` and grants `contents: read`.
 #
@@ -24,6 +24,22 @@ on:
         required: false
         default: ""
         type: string
+      target:
+        description: "Optional suffix for compose.<target>.yml and environment production-<target>"
+        type: string
+        default: ""
+      expected_image:
+        description: "Single image repository without a tag. Required with a named target."
+        type: string
+        default: ""
+      legacy_image:
+        description: "Optional exact image:version accepted during a repository move and its rollback"
+        type: string
+        default: ""
+      expected_health_url:
+        description: "Public health URL that must match the environment. Required with expected_image."
+        type: string
+        default: ""
       dry_run:
         description: "Only verify Dokploy API access, deploy nothing"
         required: false
@@ -34,16 +50,45 @@ permissions:
   contents: read
 
 jobs:
+  # Reject invalid names before selecting an environment. A typo must never fall back to production.
+  resolve:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      file: ${{ steps.target.outputs.file }}
+    steps:
+      - name: Resolve deployment target
+        id: target
+        env:
+          TARGET: ${{ inputs.target }}
+          EXPECTED_IMAGE: ${{ inputs.expected_image }}
+          LEGACY_IMAGE: ${{ inputs.legacy_image }}
+          EXPECTED_HEALTH_URL: ${{ inputs.expected_health_url }}
+        run: |
+          if [[ -n "$TARGET" || -n "$LEGACY_IMAGE" || -n "$EXPECTED_IMAGE" || -n "$EXPECTED_HEALTH_URL" ]]; then
+            [[ -z "$TARGET" || "$TARGET" =~ ^[a-z][a-z0-9-]{0,47}$ ]] || { echo "Invalid target" >&2; exit 1; }
+            [[ -n "$EXPECTED_IMAGE" && "$EXPECTED_HEALTH_URL" == https://* ]] || {
+              echo "Supply both the expected image and HTTPS health URL" >&2
+              exit 1
+            }
+          fi
+          echo "environment=production${TARGET:+-$TARGET}" >> "$GITHUB_OUTPUT"
+          echo "file=compose${TARGET:+.$TARGET}.yml" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: resolve
     name: Deploy production via Dokploy API
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # 900 s deployment wait + 180 s health wait, with headroom.
     timeout-minutes: 25
-    environment: production
+    environment: ${{ needs.resolve.outputs.environment }}
     # On the job, not on the workflow: a caller that declared the same group would wait for itself.
     concurrency:
-      group: deploy-production
+      group: deploy-${{ needs.resolve.outputs.environment }}
       cancel-in-progress: false
 
     steps:
@@ -56,6 +101,34 @@ jobs:
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
 
+      # After the environment approval and concurrency wait, fetch the caller's file as data only.
+      - name: Fetch the released compose file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_SHA: ${{ inputs.sha || github.sha }}
+          FILE: ${{ needs.resolve.outputs.file }}
+          EXPECTED_IMAGE: ${{ inputs.expected_image }}
+        run: |
+          fetch_compose() {
+            gh api --header "Accept: application/vnd.github.raw" "repos/$REPOSITORY/contents/$FILE?ref=$1"
+          }
+          fetch_compose "$RELEASE_SHA" > "$RUNNER_TEMP/compose.yml"
+          if [[ -n "$EXPECTED_IMAGE" ]]; then
+            # A manual recovery can explicitly select a past release. Its approval must still refer
+            # to the target as it stood when the maintainer dispatched the run from main.
+            requested="$RUNNER_TEMP/compose.yml"
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_SHA" != "$RELEASE_SHA" ]]; then
+              requested="$RUNNER_TEMP/request.yml"
+              fetch_compose "$GITHUB_SHA" > "$requested"
+            fi
+            fetch_compose main > "$RUNNER_TEMP/current.yml"
+            cmp -s "$requested" "$RUNNER_TEMP/current.yml" || {
+              echo "Target changed on main. Check the latest release before retrying." >&2
+              exit 1
+            }
+          fi
+
       # Dokploy's API answers only inside the tailnet. The OAuth client may only mint keys for tag:ci, and the
       # tailnet policy lets tag:ci reach nothing but the Dokploy host on 443. The node is ephemeral and
       # disappears after the job.
@@ -66,23 +139,15 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
-      # Dokploy runs the compose it stores, so the deploy hands it the caller's compose.yml of the released commit.
-      # Read through the API as data, never checked out: no code of the calling repo runs beside the API key.
-      - name: Fetch the released compose file
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          RELEASE_SHA: ${{ inputs.sha || github.sha }}
-        run: |
-          gh api --header "Accept: application/vnd.github.raw" \
-            "repos/$REPOSITORY/contents/compose.yml?ref=$RELEASE_SHA" > "$RUNNER_TEMP/compose.yml"
-
       - name: Deploy and verify
         env:
           DOKPLOY_BASE_URL: ${{ vars.DOKPLOY_BASE_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
           HEALTH_URL: ${{ vars.HEALTH_URL }}
+          EXPECTED_HEALTH_URL: ${{ inputs.expected_health_url }}
+          EXPECTED_IMAGE: ${{ inputs.expected_image }}
+          LEGACY_IMAGE: ${{ inputs.legacy_image }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_SHA: ${{ inputs.sha || github.sha }}
           COMPOSE_FILE: ${{ runner.temp }}/compose.yml
