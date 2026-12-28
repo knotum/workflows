@@ -5,7 +5,7 @@ name: Deploy
 # version. The only code that talks to Dokploy.
 #
 # Called by each repo's deploy.yml. Everything repo-specific is configuration of the *calling* repo: its
-# compose[.<target>].yml and production[-<target>] environment (secret DOKPLOY_API_KEY, variables DOKPLOY_COMPOSE_ID
+# compose[.<target>].yml and deployment environment (secret DOKPLOY_API_KEY, variables DOKPLOY_COMPOSE_ID
 # and HEALTH_URL - empty for a service without HTTP), the org variables DOKPLOY_BASE_URL and TS_OAUTH_CLIENT_ID
 # and the org secret TS_OAUTH_SECRET. The caller passes `secrets: inherit` and grants `contents: read`.
 #
@@ -25,7 +25,11 @@ on:
         default: ""
         type: string
       target:
-        description: "Optional suffix for compose.<target>.yml and environment production-<target>"
+        description: "Optional suffix for compose.<target>.yml and the default environment production-<target>"
+        type: string
+        default: ""
+      environment_name:
+        description: "Optional GitHub environment for this target. Requires the image and HTTPS health URL checks."
         type: string
         default: ""
       expected_image:
@@ -64,18 +68,23 @@ jobs:
         id: target
         env:
           TARGET: ${{ inputs.target }}
+          ENVIRONMENT_NAME: ${{ inputs.environment_name }}
           EXPECTED_IMAGE: ${{ inputs.expected_image }}
           LEGACY_IMAGE: ${{ inputs.legacy_image }}
           EXPECTED_HEALTH_URL: ${{ inputs.expected_health_url }}
         run: |
-          if [[ -n "$TARGET" || -n "$LEGACY_IMAGE" || -n "$EXPECTED_IMAGE" || -n "$EXPECTED_HEALTH_URL" ]]; then
+          if [[ -n "$TARGET" || -n "$ENVIRONMENT_NAME" || -n "$LEGACY_IMAGE" || -n "$EXPECTED_IMAGE" || -n "$EXPECTED_HEALTH_URL" ]]; then
             [[ -z "$TARGET" || "$TARGET" =~ ^[a-z][a-z0-9-]{0,47}$ ]] || { echo "Invalid target" >&2; exit 1; }
+            [[ -z "$ENVIRONMENT_NAME" || "$ENVIRONMENT_NAME" =~ ^[a-z][a-z0-9-]{0,47}$ ]] || {
+              echo "Invalid environment name" >&2
+              exit 1
+            }
             [[ -n "$EXPECTED_IMAGE" && "$EXPECTED_HEALTH_URL" == https://* ]] || {
               echo "Supply both the expected image and HTTPS health URL" >&2
               exit 1
             }
           fi
-          echo "environment=production${TARGET:+-$TARGET}" >> "$GITHUB_OUTPUT"
+          echo "environment=${ENVIRONMENT_NAME:-production${TARGET:+-$TARGET}}" >> "$GITHUB_OUTPUT"
           echo "file=compose${TARGET:+.$TARGET}.yml" >> "$GITHUB_OUTPUT"
 
   deploy:

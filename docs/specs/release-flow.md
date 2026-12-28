@@ -22,7 +22,8 @@ or the PR check does not need a deployment workflow.
 ## Ownership and failure modes
 
 - A product with [named targets](../../README.md#multiple-deployment-targets) can select a subset of its apps
-  for a release. One target selects one root file, environment and job concurrency group together. Before it
+  for a release. The target selects the compose file. An optional `environment_name` sets the GitHub environment
+  and its deployment queue independently of the filename. A custom name requires both checks below. Before it
   writes, the job checks that the target on `main` still matches the release (for an explicit manual recovery,
   the dispatch commit), the released and stored raw files each name the expected
   repository (or one explicitly admitted former release) and the environment's HTTPS health URL matches
