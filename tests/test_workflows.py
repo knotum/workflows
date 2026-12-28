@@ -11,6 +11,8 @@ its own script. These tests turn a slip into a red ``check``.
 from __future__ import annotations
 
 import re
+import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -33,10 +35,10 @@ def _lines(workflow: Path) -> list[str]:
     return workflow.read_text().splitlines()
 
 
-def _run_block_lines(workflow: Path) -> list[str]:
+def _run_block_lines(workflow: Path, job: str | None = None) -> list[str]:
     script: list[str] = []
     block_indent: int | None = None
-    for line in _lines(workflow):
+    for line in _job_lines(workflow, job) if job else _lines(workflow):
         if block_indent is not None and (not line.strip() or len(line) - len(line.lstrip()) > block_indent):
             script.append(line)
             continue
@@ -154,8 +156,15 @@ def test_deploy_hands_dokploy_the_callers_compose_of_the_released_commit() -> No
     lines = [line.strip() for line in _lines(DEPLOY)]
 
     assert "RELEASE_SHA: ${{ inputs.sha || github.sha }}" in lines
-    assert any('"repos/$REPOSITORY/contents/compose.yml?ref=$RELEASE_SHA"' in line for line in lines)
+    assert "FILE: ${{ needs.resolve.outputs.file }}" in lines
+    assert any('"repos/$REPOSITORY/contents/$FILE?ref=$1"' in line for line in lines)
+    assert 'fetch_compose "$RELEASE_SHA" > "$RUNNER_TEMP/compose.yml"' in lines
     assert "COMPOSE_FILE: ${{ runner.temp }}/compose.yml" in lines
+    # If both guards disappear from the script step it silently falls back to single-target behavior.
+    step = lines[lines.index("- name: Deploy and verify") :]
+    assert "EXPECTED_IMAGE: ${{ inputs.expected_image }}" in step
+    assert "LEGACY_IMAGE: ${{ inputs.legacy_image }}" in step
+    assert "EXPECTED_HEALTH_URL: ${{ inputs.expected_health_url }}" in step
 
 
 def test_deploy_serializes_on_the_job_and_never_cancels() -> None:
@@ -163,7 +172,7 @@ def test_deploy_serializes_on_the_job_and_never_cancels() -> None:
 
     # A workflow-level group would make a caller that declares the same group wait for itself.
     assert [line for line in lines if line.startswith("concurrency:")] == []
-    assert "      group: deploy-production" in lines
+    assert "      group: deploy-${{ needs.resolve.outputs.environment }}" in lines
     assert "      cancel-in-progress: false" in lines
 
 
@@ -171,4 +180,78 @@ def test_deploy_only_runs_for_main_in_the_production_environment() -> None:
     lines = _lines(DEPLOY)
 
     assert "    if: github.ref == 'refs/heads/main'" in lines
-    assert "    environment: production" in lines
+    assert "    environment: ${{ needs.resolve.outputs.environment }}" in lines
+    assert "    needs: resolve" in lines
+
+
+@pytest.mark.parametrize(
+    ("target", "guard", "expected"),
+    [
+        ("", False, ("production", "compose.yml")),
+        ("", True, ("production", "compose.yml")),
+        ("second", True, ("production-second", "compose.second.yml")),
+        ("second", False, None),
+        ("../second", True, None),
+        ("second\nfile=compose.yml", True, None),
+    ],
+)
+def test_resolve_binds_the_environment_and_file_before_approval(tmp_path, target, guard, expected):
+    # A bad selector must never route a second app to the default production service.
+    output = tmp_path / "output"
+    script = textwrap.dedent("\n".join(_run_block_lines(DEPLOY, "resolve")))
+    result = subprocess.run(
+        ["bash", "-ec", script],
+        env={
+            "TARGET": target,
+            "EXPECTED_IMAGE": "ghcr.io/example/second" if guard else "",
+            "EXPECTED_HEALTH_URL": "https://second.example.com/health" if guard else "",
+            "GITHUB_OUTPUT": str(output),
+        },
+        check=False,
+    )
+    if expected is None:
+        assert result.returncode != 0
+        assert not output.exists()
+    else:
+        assert result.returncode == 0
+        assert output.read_text().splitlines() == [f"environment={expected[0]}", f"file={expected[1]}"]
+
+
+@pytest.mark.parametrize(
+    ("event", "guard", "current", "ok"),
+    [
+        ("push", False, "newer", True),
+        ("push", True, "first", True),
+        ("push", True, "newer", False),
+        ("workflow_dispatch", True, "at-dispatch", True),
+        ("workflow_dispatch", True, "newer", False),
+    ],
+)
+def test_guarded_target_checks_the_current_compose_after_the_wait(tmp_path, event, guard, current, ok):
+    # A rerun may have waited for approval while a newer release went live. Exercise the actual fetch step.
+    script = textwrap.dedent("\n".join(_run_block_lines(DEPLOY, "deploy")))
+    fake = """gh() {
+        case "${4}" in
+            "repos/org/repo/contents/compose.second.yml?ref=123") echo first ;;
+            "repos/org/repo/contents/compose.second.yml?ref=456") echo at-dispatch ;;
+            "repos/org/repo/contents/compose.second.yml?ref=main") echo "$CURRENT" ;;
+            *) exit 2 ;;
+        esac
+    }
+    """
+    result = subprocess.run(
+        ["bash", "-ec", fake + script],
+        env={
+            "FILE": "compose.second.yml",
+            "CURRENT": current,
+            "GITHUB_EVENT_NAME": event,
+            "GITHUB_SHA": "456",
+            "EXPECTED_IMAGE": "ghcr.io/example/second" if guard else "",
+            "REPOSITORY": "org/repo",
+            "RELEASE_SHA": "123",
+            "RUNNER_TEMP": str(tmp_path),
+        },
+        check=False,
+    )
+    assert (result.returncode == 0) is ok
+    assert (tmp_path / "compose.yml").read_text() == "first\n"

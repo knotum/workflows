@@ -58,8 +58,8 @@ jobs:
     secrets: inherit
 ```
 
-Do not give the caller a `concurrency` group named `deploy-production`: the shared job holds that group, and a
-caller that declared it too would wait for itself.
+Reserve `deploy-production` and `deploy-production-<target>` for the shared jobs. A caller holding the same
+group as the job it awaits would wait for itself.
 
 Configuration, all of it in the **calling** repo:
 
@@ -78,6 +78,46 @@ the deploy script of the ref it was called at (`job.workflow_repository` / `job.
 the calling repo; the caller's `compose.yml` of the released commit comes through the GitHub API as data, read
 with the caller's token (`contents: read`). It does not roll back: a failed deployment or a wrong version is a
 red run.
+
+### Multiple deployment targets
+
+A caller can keep its existing root service and deploy another compose from the same release. Call this workflow
+once per selected service. The caller decides which images to publish and which services to deploy.
+
+| `target` | File at the released commit | Protected environment | Concurrency group |
+|---|---|---|---|
+| Omitted or empty | `compose.yml` | `production` | `deploy-production` |
+| `second` (example) | `compose.second.yml` | `production-second` | `deploy-production-second` |
+
+For each named target supply all three inputs below. For the root, omit `target` and supply the two expectations
+to enable the same checks. A caller omitting all of these inputs keeps the existing multi-image and optional health behavior.
+
+```yaml
+with:
+  version: ${{ inputs.version }}
+  sha: ${{ inputs.sha }}
+  target: second
+  expected_image: ghcr.io/example/service-two
+  expected_health_url: https://second.example.org/health
+```
+
+- Use a lowercase letter followed by up to 47 lowercase letters, digits or hyphens. Use a constant selected
+  by the caller. Create each protected environment **before** its first run, limit it to `main`, and configure
+  the same three environment keys as above with its own API key, Compose ID and exact HTTPS URL.
+- Give each service a separate raw Dokploy compose. Save the initial raw file with the service's own image
+  before the first dry run. The two files (stored and incoming) must each have one unquoted `image: repository:tag`
+  line. A different stored repository, extra image, wrong health URL or an incoming tag different from
+  `v<version>` aborts before any write. These checks catch crossed targets in this simple Compose format.
+- When moving an image repository, `legacy_image` can admit one exact former reference including its
+  `vX.Y.Z` tag, both as the previously stored image and for recovery of that specific release. Limit this
+  exception to the affected target and remove it when that rollback window closes.
+- After approval, an automatic deploy must still match that target's file on `main`. For manual recovery,
+  a `workflow_dispatch` caller may resolve a published version to its release commit and pass it as `sha`.
+  The target on `main` must still match the one at dispatch time. The job deploys the complete file from
+  the chosen release, even if a later release skipped this target and bumped its template. Verify the tag
+  and its ancestry on `main` in the caller. Never take a free-form SHA from a dispatch.
+- A caller with selective builds must check for the published image before a manual deployment. Never infer
+  its existence from the latest template. A dry run performs the target checks without deploying.
 
 ## Calling `triage.yml`
 

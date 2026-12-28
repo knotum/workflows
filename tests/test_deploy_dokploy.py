@@ -344,3 +344,92 @@ def test_a_plain_http_dokploy_url_is_rejected():
 
     assert result.returncode != 0
     assert "HTTPS" in result.stderr
+
+
+def test_guarded_target_accepts_a_different_tag_of_the_same_service(dokploy):
+    state, url = dokploy
+    result = _run(
+        url,
+        compose=RELEASED_COMPOSE.split("  worker:")[0],
+        EXPECTED_IMAGE="ghcr.io/example/app",
+        EXPECTED_HEALTH_URL=f"{url}/health",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert len(state.deploy_calls) == state.health_calls == 1
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "wrong-id",
+        "wrong-host",
+        "missing-host",
+        "wrong-file",
+        "multiple-images",
+        "stale-tag",
+        "double-tag",
+        "wrong-source",
+        "other-stored-image",
+        "dry-run",
+    ],
+)
+def test_guarded_target_rejects_crossed_settings_before_any_write(dokploy, problem):
+    state, url = dokploy
+    image = "ghcr.io/example/app"
+    compose = RELEASED_COMPOSE.split("  worker:")[0]
+    expected_url = f"{url}/health"
+    if problem in {"other-stored-image", "dry-run"}:
+        state.compose_file = STALE_COMPOSE.replace(image, f"{image}-other")
+    elif problem == "wrong-source":
+        state.source_type = "github"
+    elif problem == "double-tag":
+        compose = compose.replace("v1.2.3", "wrong:v1.2.3")
+    elif problem == "stale-tag":
+        compose = compose.replace("v1.2.3", "v1.2.2")
+    elif problem == "wrong-host":
+        expected_url = f"{url}/sibling/health"
+    elif problem == "wrong-file":
+        compose = compose.replace(image, f"{image}-other")
+    elif problem == "multiple-images":
+        compose = RELEASED_COMPOSE
+
+    result = _run(
+        url,
+        health=problem != "missing-host",
+        compose=compose,
+        EXPECTED_IMAGE=image,
+        EXPECTED_HEALTH_URL=expected_url,
+        DOKPLOY_COMPOSE_ID="other" if problem == "wrong-id" else "compose-1",
+        DRY_RUN="true" if problem == "dry-run" else "false",
+    )
+
+    assert result.returncode != 0
+    assert not any(call.startswith("POST") for call in state.calls)
+    assert "SECRET=1" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("current", "wanted", "ok"),
+    [
+        ("old:v1.2.2", "app:v1.2.3", True),
+        ("app:v1.2.3", "old:v1.2.2", True),
+        ("old:v1.2.1", "app:v1.2.3", False),
+        ("app:v1.2.3", "old:v1.2.1", False),
+    ],
+)
+def test_repository_move_allows_only_the_exact_legacy_release(dokploy, current, wanted, ok):
+    state, url = dokploy
+    state.compose_file = f"image: ghcr.io/example/{current}"
+    version = wanted.split(":v")[1]
+    result = _run(
+        url,
+        compose=f"image: ghcr.io/example/{wanted}",
+        EXPECTED_IMAGE="ghcr.io/example/app",
+        EXPECTED_HEALTH_URL=f"{url}/health",
+        RELEASE_VERSION=version,
+        LEGACY_IMAGE="ghcr.io/example/old:v1.2.2",
+        DRY_RUN="true",
+    )
+    assert (result.returncode == 0) is ok
+    assert not any(call.startswith("POST") for call in state.calls)

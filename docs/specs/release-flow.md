@@ -9,7 +9,7 @@ or the PR check does not need a deployment workflow.
 1. **Review.** The product checks changes before the maintainer squash-merges a PR. The conventional
    title becomes the commit subject. A normal push to the default branch does not deploy a service.
 2. **Release.** In adopting services, release-please maintains the release PR, version manifest and
-   changelog. It updates annotated image tags in the root `compose.yml` to `vX.Y.Z`. Merging the release
+   changelog. It updates annotated image tags in the relevant compose files to `vX.Y.Z`. Merging the release
    PR creates the tag and release. The product builds and publishes the image and any product-specific
    artifacts before calling deployment.
 3. **Deploy.** The caller exposes the [deployment entry point](../../README.md#calling-deployyml).
@@ -21,8 +21,15 @@ or the PR check does not need a deployment workflow.
 
 ## Ownership and failure modes
 
+- A product with [named targets](../../README.md#multiple-deployment-targets) can select a subset of its apps
+  for a release. One target selects one root file, environment and job concurrency group together. Before it
+  writes, the job checks that the target on `main` still matches the release (for an explicit manual recovery,
+  the dispatch commit), the released and stored raw files each name the expected
+  repository (or one explicitly admitted former release) and the environment's HTTPS health URL matches
+  the caller's expectation.
+  The root can opt in by passing the same two expectations. Deployments to different targets are independent.
 - The caller grants read access to contents and supplies the configuration listed in the README. The
-  shared job owns the `production` environment and `deploy-production` concurrency group. Reusing the
+  shared job owns the target environment and concurrency group (defaults `production` and `deploy-production`). Reusing the
   same group in a waiting caller can deadlock the run.
 - The job checks out its own workflow revision. It reads the caller's compose file as data at the selected
   commit. At least one image must carry the requested version. Keep every service image on its intended tag.
@@ -38,8 +45,9 @@ or the PR check does not need a deployment workflow.
 ## Recovery
 
 There is no automatic rollback. Check the failed job and the running version before retrying.
-If the release already exists, rerun failed jobs rather than recreating the release. A service rollback
-must account for the complete compose file, worker commands and database compatibility. Consult the
+If the release already exists, rerun failed jobs. If a newer release changed the target file, dispatch the
+wanted published version through the caller instead. A service rollback must account for the complete compose file,
+worker commands and database compatibility. Consult the
 product runbook, for example [API rollback](https://github.com/knotum/api#rolling-back).
 
 ## Maintenance
