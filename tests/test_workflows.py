@@ -176,26 +176,33 @@ def test_deploy_serializes_on_the_job_and_never_cancels() -> None:
     assert "      cancel-in-progress: false" in lines
 
 
-def test_deploy_only_runs_for_main_in_the_production_environment() -> None:
+def test_deploy_only_runs_for_main_in_the_resolved_environment() -> None:
     lines = _lines(DEPLOY)
 
     assert "    if: github.ref == 'refs/heads/main'" in lines
     assert "    environment: ${{ needs.resolve.outputs.environment }}" in lines
     assert "    needs: resolve" in lines
+    assert "          ENVIRONMENT_NAME: ${{ inputs.environment_name }}" in lines
 
 
 @pytest.mark.parametrize(
-    ("target", "guard", "expected"),
+    ("target", "environment", "guard", "expected"),
     [
-        ("", False, ("production", "compose.yml")),
-        ("", True, ("production", "compose.yml")),
-        ("second", True, ("production-second", "compose.second.yml")),
-        ("second", False, None),
-        ("../second", True, None),
-        ("second\nfile=compose.yml", True, None),
+        ("", "", False, ("production", "compose.yml")),
+        ("", "", True, ("production", "compose.yml")),
+        ("second", "", True, ("production-second", "compose.second.yml")),
+        ("second", "", False, None),
+        ("../second", "", True, None),
+        ("second\nfile=compose.yml", "", True, None),
+        ("", "website", True, ("website", "compose.yml")),
+        ("second", "dashboard", True, ("dashboard", "compose.second.yml")),
+        ("", "website", False, None),
+        ("second", "dashboard\nfile=compose.yml", True, None),
+        ("second", " ", True, None),
+        ("../second", "dashboard", True, None),
     ],
 )
-def test_resolve_binds_the_environment_and_file_before_approval(tmp_path, target, guard, expected):
+def test_resolve_binds_the_environment_and_file_before_approval(tmp_path, target, environment, guard, expected):
     # A bad selector must never route a second app to the default production service.
     output = tmp_path / "output"
     script = textwrap.dedent("\n".join(_run_block_lines(DEPLOY, "resolve")))
@@ -203,6 +210,7 @@ def test_resolve_binds_the_environment_and_file_before_approval(tmp_path, target
         ["bash", "-ec", script],
         env={
             "TARGET": target,
+            "ENVIRONMENT_NAME": environment,
             "EXPECTED_IMAGE": "ghcr.io/example/second" if guard else "",
             "EXPECTED_HEALTH_URL": "https://second.example.com/health" if guard else "",
             "GITHUB_OUTPUT": str(output),

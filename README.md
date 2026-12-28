@@ -58,8 +58,7 @@ jobs:
     secrets: inherit
 ```
 
-Reserve `deploy-production` and `deploy-production-<target>` for the shared jobs. A caller holding the same
-group as the job it awaits would wait for itself.
+Reserve `deploy-<environment>` for the shared job. A caller holding that group would wait for itself.
 
 Configuration, all of it in the **calling** repo:
 
@@ -88,6 +87,12 @@ once per selected service. The caller decides which images to publish and which 
 |---|---|---|---|
 | Omitted or empty | `compose.yml` | `production` | `deploy-production` |
 | `second` (example) | `compose.second.yml` | `production-second` | `deploy-production-second` |
+
+Set `environment_name` to use a different GitHub environment. For example, `target: second` with
+`environment_name: dashboard` reads `compose.second.yml` in the `dashboard` environment and queues
+in `deploy-dashboard`. Omitting the name or passing an empty string uses the defaults above.
+Choose one distinct environment per service. Both selectors use the naming rules below.
+An explicit environment requires both image and health checks, including for the root file.
 
 For each named target supply all three inputs below. For the root, omit `target` and supply the two expectations
 to enable the same checks. A caller omitting all of these inputs keeps the existing multi-image and optional health behavior.
